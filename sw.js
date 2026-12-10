@@ -1,7 +1,7 @@
 // Service worker: guarda la app en caché para que abra sin conexión.
 // Al cambiar cualquier archivo, sube la versión para que el iPhone descargue la nueva.
-const VERSION = "decide-v2";
-const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const VERSION = "decide-v3";
+const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
