@@ -9,111 +9,15 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
 
 /* ================= contenido ================= */
-const BLOQUES = ["Fundamentos y leer código", "Cómo funciona la web", "POO aplicada", "Patrones de diseño", "Bases de datos", "Arquitectura y móvil", "Ciclo de vida y despliegue", "Seguridad y testing", "Trabajar con IA", "Entrevistas"].map((t, i) => ({ id: i + 1, t }));
-
-const LECCIONES = [
-{ id: "fund-leer", b: 1, t: "Leer código: variables y bucles",
-  teoria: [
-    { t: "Leer código es ejecutarlo en tu cabeza", txt: "Para entender código no hace falta saber escribirlo de memoria. Hace falta seguirlo **línea a línea** y saber **qué vale cada variable** en cada momento.", ent: "«Cuando reviso código generado por IA, lo recorro línea a línea siguiendo el valor de las variables.»" },
-    { t: "Las piezas básicas", txt: "**Variable**: caja con nombre (`let` cambia, `const` no).\n**Array**: lista `[a, b, c]`.\n**Objeto**: ficha `{ importe: 750 }` que se lee con `m.importe`.\n**if / else**: hace una cosa u otra.\n**for**: repite el bloque por cada elemento." }
-  ],
-  guiada: { code: ["const importes = [1800, -750, -120];", "let saldo = 0;", "for (const i of importes) {", "  saldo = saldo + i;", "}", "const alerta = saldo < 1000;"],
-    pasos: [
-      { l: [0], v: { importes: "[1800, -750, -120]" }, x: "Se crea un **array** con 3 números. Es `const`: la variable no se reasignará." },
-      { l: [1], v: { saldo: "0" }, x: "`saldo` empieza en 0. Es `let` porque **va a cambiar**." },
-      { l: [2], v: { i: "1800" }, x: "Empieza el **bucle**. En la primera vuelta, `i` vale 1800." },
-      { l: [3], v: { saldo: "1800" }, x: "`saldo + i` = 0 + 1800. El `=` **guarda** el resultado en `saldo`." },
-      { l: [2, 3], v: { i: "-750", saldo: "1050" }, x: "Segunda vuelta: `i` = −750 y `saldo` = 1800 − 750 = **1050**." },
-      { l: [2, 3], v: { i: "-120", saldo: "930" }, x: "Tercera y última: `saldo` = 1050 − 120 = **930**. No quedan elementos: el bucle termina." },
-      { l: [5], v: { alerta: "true" }, x: "`saldo < 1000` **compara** y da un boolean: 930 < 1000 es **true**." }
-    ] },
-  ex: [
-    { k: "Predice", q: "¿Cuánto vale total al final?", code: "let total = 0;\nconst gastos = [20, 30, 50];\nfor (const g of gastos) {\n  total = total + g;\n}", o: ["50", "100", "0"], a: 1, x: "20 + 30 + 50 = 100. El bucle suma cada gasto." },
-    { k: "Predice", q: "¿Qué vale caro?", code: "const importe = 80;\nconst caro = importe > 100;", o: ["true", "false", "80"], a: 1, x: "80 > 100 es falso: la comparación da false." },
-    { k: "Concepto", q: "¿Por qué saldo usa let y no const?", o: ["Porque es un número", "Porque su valor va a cambiar", "Es igual"], a: 1, x: "const no se puede reasignar; let sí." },
-    { k: "Predice", q: "¿Qué devuelve total([12.5, 30])?", code: "function total(lista) {\n  let t = 0;\n  for (const x of lista) t += x;\n  return t;\n}", o: ["42.5", "2", "undefined"], a: 0, x: "Suma todos: 12.5 + 30. += es t = t + x." },
-    { k: "Predice", q: "¿Qué se guarda en n?", code: "const movs = [\n  { tipo: 'gasto' },\n  { tipo: 'ingreso' },\n  { tipo: 'gasto' }\n];\nlet n = 0;\nfor (const m of movs) {\n  if (m.tipo === 'gasto') n++;\n}", o: ["3", "2", "1"], a: 1, x: "Solo cuenta los de tipo 'gasto': 2. n++ suma 1." }
-  ] },
-{ id: "fund-bugs", b: 1, t: "Encuentra el fallo",
-  teoria: [
-    { t: "Los 3 fallos que más verás", txt: "**const reasignada**: `const x = 0; x = 5;` da error.\n**= en vez de ===**: `if (a = 0)` guarda, no compara.\n**Pasarse por uno** (off-by-one): con `<=` en un bucle de índices se da una vuelta de más.", ent: "«Lo primero que miro en un bucle es dónde empieza y dónde acaba el índice.»" }
-  ],
-  ex: [
-    { k: "Bug", q: "¿Qué falla?", code: "const saldo = 0;\nsaldo = saldo + 50;", o: ["const no se puede reasignar", "Falta un ;", "50 no es número"], a: 0, x: "Debería ser let." },
-    { k: "Bug", q: "¿Qué falla?", code: "if (m.importe = 0) {\n  avisar();\n}", o: ["= guarda, === compara", "avisar no existe", "Nada"], a: 0, x: "Con = asigna 0 en vez de comparar, y además modifica el dato." },
-    { k: "Bug", q: "¿Qué falla?", code: "for (let i = 0; i <= movs.length; i++) {\n  log(movs[i].importe);\n}", o: ["<= da una vuelta de más", "i empieza en 0", "length no existe"], a: 0, x: "El último índice es length − 1. Con <= se pasa uno." },
-    { k: "Bug", q: "Debería sumar solo gastos. ¿Qué falla?", code: "let total = 0;\nfor (const m of movs) {\n  if (m.tipo === 'gasto') {\n    total = m.importe;\n  }\n}", o: ["Usa = en vez de += y pierde los anteriores", "El if está mal", "total debería ser const"], a: 0, x: "total = m.importe sustituye el valor en cada vuelta: al final solo queda el último gasto." }
-  ] },
-{ id: "web-viaje", b: 2, t: "El viaje de una petición",
-  teoria: [
-    { t: "Frontend y backend hablan por HTTP", txt: "El **frontend** (tu app en el móvil) nunca toca la base de datos. Le pide las cosas al **backend** a través de su **API**, con **peticiones HTTP**.\nEl backend valida, guarda y responde.", ent: "«El frontend muestra y recoge datos; el backend valida, aplica la lógica y persiste. Se comunican por una API REST sobre HTTP.»" }
-  ],
-  ex: [
-    { k: "Concepto", q: "Pulsas «Guardar gasto». ¿Qué sale primero de tu móvil?", o: ["Una consulta SQL", "Una petición HTTP a la API", "El nuevo saldo"], a: 1, x: "El frontend le pide las cosas a la API con una petición HTTP." },
-    { k: "Concepto", q: "¿Dónde se comprueba que el usuario es quien dice ser?", o: ["En el componente de Angular", "En la API, con el token", "En la base de datos"], a: 1, x: "La API comprueba el token: eso es la autenticación." },
-    { k: "Concepto", q: "El JSON con importe y concepto que viaja en la petición se llama…", o: ["Payload (cuerpo)", "Endpoint", "Cabecera"], a: 0, x: "Payload o cuerpo. El endpoint es método + ruta." },
-    { k: "Concepto", q: "Guardar el dato para que siga ahí aunque cierres la app es…", o: ["Renderizar", "Persistir", "Validar"], a: 1, x: "Persistir: queda en la base de datos." },
-    { k: "Concepto", q: "Llega la respuesta y Angular vuelve a pintar la lista. Eso es…", o: ["Renderizar", "Compilar", "Desplegar"], a: 0, x: "Al cambiar el estado, la vista se renderiza de nuevo." }
-  ] },
-{ id: "web-http", b: 2, t: "Métodos vs códigos HTTP",
-  teoria: [
-    { t: "Dos cosas que viajan en direcciones opuestas", txt: "El **método** va en la **petición** y dice qué quieres: GET leer, POST crear, PATCH modificar, DELETE borrar.\nEl **código de estado** va en la **respuesta** y dice cómo ha ido: **2xx** bien, **4xx** culpa del cliente, **5xx** culpa del servidor.", ent: "«Con un 401 el frontend manda al login; con un 422 marca los campos del formulario.»" },
-    { t: "Los códigos que tienes que saber", txt: "**200** OK · **201** creado\n**400** petición mal formada · **401** no sé quién eres (token) · **403** sé quién eres pero no puedes · **404** no existe · **422** datos no válidos\n**500** error interno del servidor" }
-  ],
-  ex: [
-    { k: "Concepto", q: "¿Dónde va el código de estado (200, 404…)?", o: ["En la petición", "En la respuesta", "En las dos"], a: 1, x: "El método va en la petición; el código, en la respuesta." },
-    { k: "Concepto", q: "Tu token ha caducado. El servidor responde…", o: ["400", "401", "404", "500"], a: 1, x: "401: no sabe quién eres." },
-    { k: "Concepto", q: "Envías un importe de −5 € y FastAPI lo rechaza con…", o: ["422", "500", "201"], a: 0, x: "422: los datos no son válidos." },
-    { k: "Decide", q: "Ver mis movimientos de noviembre:", o: ["POST /api/movimientos", "GET /api/movimientos?mes=2026-11", "GET /api/movimientos/noviembre/borrar"], a: 1, x: "Leer es GET; el filtro va después del ?." },
-    { k: "Decide", q: "Corregir solo el importe de un gasto:", o: ["PATCH /api/movimientos/{id}", "POST /api/movimientos", "DELETE /api/movimientos/{id}"], a: 0, x: "PATCH cambia algunos campos de un elemento concreto." }
-  ] },
-{ id: "web-front-back", b: 2, t: "¿Frontend o backend? Y asincronía",
-  teoria: [
-    { t: "La pregunta clave", txt: "¿Es para **mostrar** o tiene que ser **verdad y seguro**?\nMostrar, ordenar o recordar un filtro → **frontend**.\nPermisos, cálculos oficiales o contraseñas → **backend**.\nValidar datos → **los dos** (comodidad y seguridad)." },
-    { t: "Asíncrono: el código no espera", txt: "Una petición HTTP tarda. Mientras tanto, el código **sigue con la siguiente línea**. Lo que pusiste en `.then()` o `subscribe()` se ejecuta **cuando llega la respuesta**.", ent: "«La petición se lanza sin bloquear; cuando responde el servidor se ejecuta el callback y se pinta el dato.»" }
-  ],
-  guiada: { code: ["console.log('A');", "fetch('/api/movimientos')", "  .then(() => console.log('B'));", "console.log('C');"], titulo: "Consola",
-    pasos: [
-      { l: [0], v: { consola: "A" }, x: "Se imprime **A**." },
-      { l: [1, 2], v: { consola: "A", petición: "esperando…" }, x: "Se lanza la petición. El `.then` **queda apuntado para luego**: no se ejecuta todavía." },
-      { l: [3], v: { consola: "A C", petición: "esperando…" }, x: "El código **no espera**: sigue y se imprime **C**." },
-      { l: [2], v: { consola: "A C B", petición: "200 OK" }, x: "Llega la respuesta y ahora sí se ejecuta el `.then`: **B**. Orden final: **A · C · B**." }
-    ] },
-  ex: [
-    { k: "Decide", q: "Dibujar el gráfico de gastos del mes", o: ["Frontend", "Backend", "Los dos"], a: 0, x: "Es para mostrar: frontend." },
-    { k: "Decide", q: "Impedir que veas los gastos de otro usuario", o: ["Frontend", "Backend", "Los dos"], a: 1, x: "Autorización: tiene que ser segura, backend." },
-    { k: "Decide", q: "Comprobar que el importe es positivo", o: ["Frontend", "Backend", "Los dos"], a: 2, x: "Frontend por comodidad, backend por seguridad." },
-    { k: "Predice", q: "¿En qué orden se imprime?", code: "console.log('1');\nhttp.get(url).subscribe(() => {\n  console.log('2');\n});\nconsole.log('3');", o: ["1 2 3", "1 3 2", "3 1 2"], a: 1, x: "El subscribe espera a la respuesta; mientras, se imprime 3." },
-    { k: "Predice", q: "¿Qué muestra la pantalla justo después de pulsar?", code: "cargando = true;\nhttp.get(url).subscribe(datos => {\n  lista = datos;\n  cargando = false;\n});\n// ← aquí", o: ["La lista", "El indicador de «cargando»", "Un error"], a: 1, x: "La respuesta aún no ha llegado: cargando sigue en true." }
-  ] }
-];
-// Ids y categorías de cada ejercicio
+// El contenido (bloques, lecciones, chuleta) vive en contenido.json: datos separados de la lógica.
+let BLOQUES = [], LECCIONES = [], CHULETA = [], EX = {};
 const CAT = { Predice: "Leer código", Bug: "Leer código", Decide: "Decidir", Concepto: "Conceptos" };
-LECCIONES.forEach(l => l.ex.forEach((e, j) => { e.id = l.id + "#" + j; e.cat = e.code ? "Leer código" : CAT[e.k] || "Conceptos"; }));
-const EX = Object.fromEntries(LECCIONES.flatMap(l => l.ex.map(e => [e.id, e])));
-
-const CHULETA = [
-  { g: "Código", w: "Variable", d: "Caja con nombre que guarda un valor. let puede cambiar, const no.", e: "let saldo = 0;" },
-  { g: "Código", w: "Tipos de datos", d: "number (número), string (texto), boolean (true/false).", e: "1800 · 'Nómina' · true" },
-  { g: "Código", w: "Array", d: "Lista ordenada. El primer elemento es el 0.", e: "movs[0]" },
-  { g: "Código", w: "Objeto", d: "Ficha con propiedades; se leen con punto.", e: "m.importe" },
-  { g: "Código", w: "if / else", d: "Hace una cosa u otra según una condición.", e: "if (m.tipo === 'gasto') { … }" },
-  { g: "Código", w: "=  vs  ===", d: "= guarda un valor. === compara y da true o false.", e: "saldo = 0  ·  a === b" },
-  { g: "Código", w: "Bucle for…of", d: "Repite el bloque una vez por cada elemento.", e: "for (const m of movs) { … }" },
-  { g: "Código", w: "Función", d: "Código con nombre: recibe parámetros y devuelve con return.", e: "function total(lista) { return … }" },
-  { g: "Código", w: "Off-by-one", d: "Pasarse o quedarse corto por uno en un bucle.", e: "i <= length  →  una vuelta de más" },
-  { g: "Web", w: "Método HTTP", d: "Va en la petición: GET leer, POST crear, PATCH modificar, DELETE borrar.", e: "GET /api/movimientos" },
-  { g: "Web", w: "Código de estado", d: "Va en la respuesta: 2xx bien, 4xx cliente, 5xx servidor.", e: "201 · 401 · 404 · 422 · 500" },
-  { g: "Web", w: "Endpoint", d: "Método + ruta: una operación concreta de la API.", e: "DELETE /api/movimientos/{id}" },
-  { g: "Web", w: "Payload / cuerpo", d: "Los datos que viajan en la petición o respuesta.", e: "{ \"importe\": 12.5 }" },
-  { g: "Web", w: "Cabecera (header)", d: "Información sobre la petición, no el contenido.", e: "Authorization: Bearer …" },
-  { g: "Web", w: "Query param", d: "Filtros después del ? de la URL.", e: "?mes=2026-11" },
-  { g: "Web", w: "Asíncrono", d: "Se lanza, el código sigue, y el resultado se gestiona al llegar.", e: "A · C · B" },
-  { g: "Web", w: "Estado", d: "Los datos que tiene la app ahora y deciden lo que ves.", e: "lista, cargando, filtro" },
-  { g: "Web", w: "Renderizar", d: "Pintar la interfaz a partir de los datos.", e: "Angular repinta la lista" },
-  { g: "Web", w: "Persistir", d: "Guardar un dato para que sobreviva al cerrar la app.", e: "INSERT en la base de datos" },
-  { g: "Web", w: "Autenticación vs autorización", d: "Quién eres (401) vs qué puedes hacer (403).", e: "Token · permisos" }
-];
+const prepararContenido = c => {
+  BLOQUES = c.bloques.map((t, i) => ({ id: i + 1, t }));
+  LECCIONES = c.lecciones; CHULETA = c.chuleta;
+  LECCIONES.forEach(l => l.ex.forEach((e, j) => { e.id = l.id + "#" + j; e.cat = e.code ? "Leer código" : CAT[e.k] || "Conceptos"; }));
+  EX = Object.fromEntries(LECCIONES.flatMap(l => l.ex.map(e => [e.id, e])));
+};
 
 /* ================= estado ================= */
 const KEY = "decide.v2";
@@ -262,6 +166,17 @@ $("act").addEventListener("click", () => {
   foot("", "", "Volver");
 });
 
-pintar();
+// Arranque: primero se carga el contenido y luego se pinta la app
+const arrancar = async () => {
+  $("screen").innerHTML = '<p class="sub" style="margin-top:40vh;text-align:center">Cargando…</p>';
+  try {
+    const c = window.CONTENIDO || await fetch("contenido.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    prepararContenido(c);
+    pintar();
+  } catch (e) {
+    $("screen").innerHTML = `<div class="card" style="margin-top:30vh"><b>No se ha podido cargar el contenido</b><p class="sub">Comprueba que contenido.json está subido en el repo y que no tiene errores. (${esc(e.message)})</p><button class="btn" onclick="location.reload()">Reintentar</button></div>`;
+  }
+};
+arrancar();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
